@@ -41,7 +41,7 @@ export function BasvuruForm() {
     setErrorText("");
 
     try {
-      const response = await fetch("/api/basvuru", {
+      const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
