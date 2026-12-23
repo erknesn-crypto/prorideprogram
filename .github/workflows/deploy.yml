@@ -38,8 +38,6 @@ jobs:
       - name: Verify
         run: |
           set -e
-          curl -sS -o /dev/null -w "%{http_code} %{content_type}
-" https://prorideprogram.com/robots.txt
-          curl -sS -o /dev/null -w "%{http_code} %{content_type}
-" https://prorideprogram.com/sitemap.xml
+          curl -sS -o /dev/null -w "%{http_code}" https://prorideprogram.com/robots.txt; echo
+          curl -sS -o /dev/null -w "%{http_code}" https://prorideprogram.com/sitemap.xml; echo
           curl -sSI https://prorideprogram.com/ | grep -i cache-control
