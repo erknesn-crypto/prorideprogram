@@ -1,12 +1,7 @@
-// app/layout.tsx — metadata bloğu
-// ProRide Program
-//
-// KULLANIM
-//   app/layout.tsx içindeki mevcut `export const metadata` bloğunu aşağıdakiyle
-//   değiştir. Başka dosyada metadata tanımlıysa (ör. app/page.tsx) oradaki
-//   title/description da bununla uyumlu olmalı.
-
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { ProRideJsonLd } from "@/lib/proride-structured-data";
+import "./globals.css";
 
 const SITE_URL = "https://prorideprogram.com";
 
@@ -70,7 +65,15 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
-
-  // Search Console DNS TXT ile doğrulanırsa bu alan boş kalabilir.
-  // verification: { google: "BURAYA_GSC_KODU" },
 };
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="tr">
+      <body className="grain-overlay font-sans antialiased">
+        <ProRideJsonLd />
+        {children}
+      </body>
+    </html>
+  );
+}
