@@ -4,7 +4,8 @@ ProRide Program — prorideprogram.com web sitesi. Next.js 15 App Router, TypeSc
 
 - `app/layout.tsx` — metadata (title, description, canonical, OG, Twitter), JSON-LD enjeksiyonu, globals.css
 - `app/page.tsx` — ana sayfa (hero, program, eğitimler, galeri, eğitmen, iletişim, footer)
-- `app/basvuru-form.tsx` — başvuru formu (client component, gönderimde e-posta istemcisinde taslak açar)
+- `app/basvuru-form.tsx` — başvuru formu (client component, `/api/basvuru` adresine POST eder)
+- `app/api/basvuru/route.ts` — başvuru kaydını alır, doğrular ve yapılandırılmış kanala iletir (edge runtime)
 - `app/robots.ts` — robots.txt
 - `app/sitemap.ts` — sitemap.xml, 13 görsel kaydı ile
 - `lib/proride-structured-data.tsx` — schema.org JSON-LD (EducationalOrganization + Person + Course)
@@ -23,6 +24,43 @@ npm run dev
 npm run build
 ```
 
+## Başvuru formu
+
+Form `POST /api/basvuru` adresine JSON gönderir. Sunucu tarafı önce doğrular (ad, e-posta, telefon, şehir, eğitim, KVKK onayı, gizli honeypot alanı), sonra kaydı şu sırayla iletir:
+
+1. `BASVURU_WEBHOOK_URL` tanımlıysa kaydı bu adrese JSON olarak POST eder.
+2. `RESEND_API_KEY` tanımlıysa kaydı e-posta olarak gönderir.
+3. İkisi de yoksa `503 delivery_not_configured` döner ve form kullanıcıya bilgi verir.
+
+### Ortam değişkenleri
+
+| Değişken | Zorunlu | Açıklama |
+| --- | --- | --- |
+| `BASVURU_WEBHOOK_URL` | Biri zorunlu | Kaydı alacak HTTPS adresi (Google Apps Script Web App, Zapier, Make, kendi API'niz) |
+| `RESEND_API_KEY` | Biri zorunlu | Resend üzerinden e-posta gönderimi için API anahtarı |
+| `BASVURU_EMAIL_TO` | Hayır | Bildirimin gideceği adres, varsayılan `info@prorideprogram.com` |
+| `BASVURU_EMAIL_FROM` | Hayır | Gönderen adresi, varsayılan `ProRide Web <bildirim@prorideprogram.com>` |
+
+Değerler repoya yazılmaz; GitHub Secrets veya barındırma panelinin ortam değişkenleri bölümünde tutulur.
+
+### Webhook kaydının gövdesi
+
+```json
+{
+  "name": "Ad Soyad",
+  "email": "ornek@email.com",
+  "phone": "05XX XXX XX XX",
+  "city": "Bursa",
+  "module": "FullControl (Hakimiyet Eğitimi)",
+  "message": "not",
+  "kvkkConsent": true,
+  "submittedAt": "2026-12-24T09:00:00.000Z",
+  "source": "prorideprogram.com",
+  "userAgent": "...",
+  "country": "TR"
+}
+```
+
 ## Deploy
 
 `.github/workflows/deploy.yml` — `main` dalına push veya manuel tetikleme.
@@ -39,4 +77,4 @@ Gerekli GitHub ayarları:
 
 - `public/gallery/*` ve `public/modules/*` görselleri repoda yok; sayfa bu yolları referans ediyor.
 - `public/logo-dark.jpg` ve `public/og-image.png` repoda yok.
-- Başvuru formu sunucu tarafına kayıt göndermiyor; e-posta taslağı açıyor.
+- Başvuru kaydı için `BASVURU_WEBHOOK_URL` veya `RESEND_API_KEY` tanımlanmalı.
