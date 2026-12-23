@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -20,24 +20,71 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "npm"
       - name: Install
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Build
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
       - name: Pages output
         run: npx --yes @cloudflare/next-on-pages@1
-      - name: Deploy
+      - name: Upload pages output
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-output
+          path: .vercel/output/static
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check Cloudflare credentials
+        id: creds
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$CF_TOKEN" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "CLOUDFLARE_API_TOKEN tanimli degil, deploy adimi atlandi."
+          fi
+      - name: Checkout
+        if: steps.creds.outputs.ready == 'true'
+        uses: actions/checkout@v4
+      - name: Download pages output
+        if: steps.creds.outputs.ready == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: pages-output
+          path: .vercel/output/static
+      - name: Deploy to Cloudflare Pages
+        if: steps.creds.outputs.ready == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy .vercel/output/static --project-name=${{ vars.CLOUDFLARE_PROJECT_NAME }} --branch=main
-      - name: Verify
+      - name: Purge cache
+        if: steps.creds.outputs.ready == 'true'
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ZONE: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+        run: |
+          if [ -n "$CF_ZONE" ]; then
+            curl -sS -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE/purge_cache" \
+              -H "Authorization: Bearer $CF_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data '{"purge_everything":true}' -o /dev/null -w "purge: %{http_code}\n"
+          else
+            echo "CLOUDFLARE_ZONE_ID tanimli degil, purge atlandi."
+          fi
+      - name: Verify live
+        if: steps.creds.outputs.ready == 'true'
         run: |
           set -e
-          curl -sS -o /dev/null -w "%{http_code}" https://prorideprogram.com/robots.txt; echo
-          curl -sS -o /dev/null -w "%{http_code}" https://prorideprogram.com/sitemap.xml; echo
+          curl -sS -o /dev/null -w "robots: %{http_code}\n" https://prorideprogram.com/robots.txt
+          curl -sS -o /dev/null -w "sitemap: %{http_code}\n" https://prorideprogram.com/sitemap.xml
           curl -sSI https://prorideprogram.com/ | grep -i cache-control
