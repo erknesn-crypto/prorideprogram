@@ -4,8 +4,10 @@ ProRide Program — prorideprogram.com web sitesi. Next.js 15 App Router, TypeSc
 
 - `app/layout.tsx` — metadata (title, description, canonical, OG, Twitter), JSON-LD enjeksiyonu, globals.css
 - `app/page.tsx` — ana sayfa (hero, program, eğitimler, galeri, eğitmen, iletişim, footer)
-- `app/basvuru-form.tsx` — başvuru formu (client component, `/api/basvuru` adresine POST eder)
-- `app/api/basvuru/route.ts` — başvuru kaydını alır, doğrular ve yapılandırılmış kanala iletir (edge runtime)
+- `app/basvuru-form.tsx` — başvuru formu (client component, `/api/contact` adresine POST eder)
+- `app/api/contact/route.ts` — başvuruyu doğrular, Google Sheets'e ve e-postaya iletir (edge runtime)
+- `app/api/basvuru/route.ts` — aynı işleyiciyi kullanan geriye dönük uyumlu yol
+- `lib/basvuru-kaydet.ts` — ortak doğrulama ve iletim mantığı
 - `app/robots.ts` — robots.txt
 - `app/sitemap.ts` — sitemap.xml, 13 görsel kaydı ile
 - `lib/proride-structured-data.tsx` — schema.org JSON-LD (EducationalOrganization + Person + Course)
@@ -26,11 +28,13 @@ npm run build
 
 ## Başvuru formu
 
-Form `POST /api/basvuru` adresine JSON gönderir. Sunucu tarafı önce doğrular (ad, e-posta, telefon, şehir, eğitim, KVKK onayı, gizli honeypot alanı), sonra kaydı şu sırayla iletir:
+Form `POST /api/contact` adresine JSON gönderir. Sunucu tarafı önce doğrular (ad, e-posta, telefon, şehir, eğitim, KVKK onayı, gizli honeypot alanı), sonra kaydı şu sırayla iletir:
 
-1. `BASVURU_WEBHOOK_URL` tanımlıysa kaydı bu adrese JSON olarak POST eder.
+1. `BASVURU_WEBHOOK_URL` tanımlıysa kaydı bu adrese JSON olarak POST eder (Google Sheets + e-posta).
 2. `RESEND_API_KEY` tanımlıysa kaydı e-posta olarak gönderir.
 3. İkisi de yoksa `503 delivery_not_configured` döner ve form kullanıcıya bilgi verir.
+
+Ayrıntılı kurulum: `docs/BASVURU-KURULUM.md`
 
 ### Ortam değişkenleri
 
@@ -71,10 +75,10 @@ Değerler repoya yazılmaz; GitHub Secrets veya barındırma panelinin ortam de�
 Gerekli GitHub ayarları:
 
 - Secret: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID`
-- Variable: `CLOUDFLARE_PROJECT_NAME`
+- Variable: `CLOUDFLARE_PROJECT_NAME`, `BASVURU_WEBHOOK_URL`
 
 ## Eksikler
 
 - `public/gallery/*` ve `public/modules/*` görselleri repoda yok; sayfa bu yolları referans ediyor.
 - `public/logo-dark.jpg` ve `public/og-image.png` repoda yok.
-- Başvuru kaydı için `BASVURU_WEBHOOK_URL` veya `RESEND_API_KEY` tanımlanmalı.
+- Canlı site `/api/contact` uç noktası Abacus.AI barındırmasında; kaynağı bu repoda değil.
