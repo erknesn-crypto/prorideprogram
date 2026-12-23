@@ -1,0 +1,1 @@
+ProRide Program — prorideprogram.com web sitesi. Next.js App Router. SEO altyapisi: next.config.ts (13 gorsel yonlendirmesi + 4 cache-control blogu), app/robots.ts, app/sitemap.ts (13 gorsel kaydi), lib/proride-structured-data.tsx (JSON-LD), app/layout.tsx (metadata). Deploy: .github/workflows/deploy.yml — push to main, build, Cloudflare Pages, purge, dogrulama.
